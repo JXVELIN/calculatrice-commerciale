@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculatrice commerciale</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, sans-serif; max-width: 420px; margin: 0 auto; padding: 24px 16px; line-height: 1.5; }
+  h1 { font-size: 1.4rem; }
+  label { display: block; margin-bottom: 12px; }
+  input, select { display: block; width: 100%; box-sizing: border-box; padding: 8px; font-size: 1rem; }
+  .ligne { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #8884; }
+  .ligne small { display: block; opacity: .7; }
+  .valeur { font-size: 1.2rem; font-weight: 600; white-space: nowrap; }
+  #erreur { color: #d33; }
+</style>
+</head>
+<body>
+<h1>Calculatrice commerciale</h1>
+
+<label>Prix d'achat HT (€) <input id="pa" type="number" min="0" step="0.01" value="50"></label>
+<label>Prix de vente HT (€) <input id="pv" type="number" min="0" step="0.01" value="80"></label>
+<label>TVA
+  <select id="tva">
+    <option value="20">20 %</option>
+    <option value="10">10 %</option>
+    <option value="5.5">5,5 %</option>
+    <option value="2.1">2,1 %</option>
+  </select>
+</label>
+
+<p id="erreur" aria-live="polite"></p>
+<div id="resultats" aria-live="polite"></div>
+
+<script>
+  // Raccourci pour récupérer un élément de la page
+  const $ = id => document.getElementById(id);
+
+  // Affiche un nombre à la française, avec 2 décimales
+  const format = n => n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  function calculer() {
+    const achat = parseFloat($('pa').value);
+    const vente = parseFloat($('pv').value);
+    const tva = parseFloat($('tva').value);
+
+    if (!(achat > 0) || !(vente > 0)) {
+      $('erreur').textContent = 'Saisis deux prix supérieurs à 0.';
+      $('resultats').innerHTML = '';
+      return;
+    }
+    $('erreur').textContent = '';
+
+    const marge = vente - achat;
+    const ttc = vente * (1 + tva / 100);
+
+    const lignes = [
+      ['Marge commerciale', format(marge) + ' €', 'PV HT − PA HT'],
+      ['Taux de marge', format(marge / achat * 100) + ' %', 'Marge ÷ PA HT × 100'],
+      ['Taux de marque', format(marge / vente * 100) + ' %', 'Marge ÷ PV HT × 100'],
+      ['Prix de vente TTC', format(ttc) + ' €', 'PV HT × (1 + TVA)'],
+      ['Coefficient multiplicateur', format(ttc / achat), 'PV TTC ÷ PA HT']
+    ];
+
+    $('resultats').innerHTML = lignes.map(([nom, valeur, formule]) =>
+      `<div class="ligne"><div>${nom}<small>${formule}</small></div><div class="valeur">${valeur}</div></div>`
+    ).join('');
+  }
+
+  // Recalcule à chaque modification
+  ['pa', 'pv', 'tva'].forEach(id => $(id).addEventListener('input', calculer));
+  calculer();
+</script>
+</body>
+</html>
